@@ -1,4 +1,7 @@
+import numpy as np
+
 START = "1995-01-01"
+WINDOW = 60  # trading days used to decide what is "normal"
 
 
 def clean(data):
@@ -13,10 +16,19 @@ def get_prices():
     return clean(data)
 
 
+def add_zscore(prices):
+    """Add the spread between KO and PEP, and its z-score."""
+    df = prices.copy()
+    df["spread"] = np.log(df["KO"]) - np.log(df["PEP"])
+    mean = df["spread"].rolling(WINDOW).mean()
+    std = df["spread"].rolling(WINDOW).std()
+    df["z"] = (df["spread"] - mean) / std
+    return df
+
+
 def main():
-    prices = get_prices()
-    print(prices.head())
-    print(prices.tail())
+    df = add_zscore(get_prices())
+    print(df.tail())
 
 
 if __name__ == "__main__":
