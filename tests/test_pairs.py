@@ -1,6 +1,6 @@
 import unittest
 import pandas as pd
-from pairs_trading import clean, add_zscore
+from pairs_trading import clean, add_zscore, add_signals
 
 
 class TestClean(unittest.TestCase):
@@ -18,3 +18,21 @@ class TestZScore(unittest.TestCase):
         self.assertGreater(df["z"].iloc[-1], 2)
 
 
+class TestAddSignals(unittest.TestCase):
+    def test_enter_hold_and_exit(self):
+        nan = float("nan")
+        z = [nan, 0, 2.5, 1.5, 0.7, 0.3, 0, -2.5, -1.0, -0.4, 0]
+        df = pd.DataFrame({"z": z})
+        result = add_signals(df)
+        expected = [0, 0, -1, -1, -1, 0, 0, 1, 1, 0, 0]
+        self.assertEqual(result["position"].tolist(), expected)
+
+    def test_no_direct_flip(self):
+        df = pd.DataFrame({"z": [2.5, -2.5]})
+        result = add_signals(df)
+        self.assertEqual(result["position"].tolist(), [-1, -1])
+
+    def test_does_not_modify_input(self):
+        df = pd.DataFrame({"z": [0.0, 2.5]})
+        add_signals(df)
+        self.assertNotIn("position", df.columns)
