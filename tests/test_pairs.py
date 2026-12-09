@@ -1,6 +1,6 @@
 import unittest
 import pandas as pd
-from pairs_trading import clean, add_zscore, add_signals
+from pairs_trading import clean, add_zscore, add_signals, add_returns
 
 
 class TestClean(unittest.TestCase):
@@ -36,3 +36,20 @@ class TestAddSignals(unittest.TestCase):
         df = pd.DataFrame({"z": [0.0, 2.5]})
         add_signals(df)
         self.assertNotIn("position", df.columns)
+
+
+class TestAddReturns(unittest.TestCase):
+    def test_position_is_shifted_one_day(self):
+        df = pd.DataFrame({"spread": [0.0, 0.1, 0.3, 0.3],
+                           "position": [0, 1, 1, 0]})
+        r = add_returns(df, cost=0)["strategy_return"].tolist()
+        self.assertEqual(r[1], 0)           # position only decided on day 1
+        self.assertAlmostEqual(r[2], 0.2)   # first day it earns the move
+
+    def test_cost_only_when_position_changes(self):
+        df = pd.DataFrame({"spread": [0.0] * 5,
+                           "position": [0, 1, 1, 0, 0]})
+        r = add_returns(df, cost=0.01)["strategy_return"].tolist()
+        expected = [0, 0, -0.01, 0, -0.01]  # charged on open and on close
+        for got, want in zip(r, expected):
+            self.assertAlmostEqual(got, want)
